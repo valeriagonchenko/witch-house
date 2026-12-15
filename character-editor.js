@@ -130,11 +130,11 @@
     const eye=EYE_PALETTE.find(x=>x.id===a.eyeColor)||EYE_PALETTE[0];
     return `<span class="witch-doll witch-doll--${variant}" role="img" aria-label="Твоя ведьмочка">
       ${layer(catalog.base,'normal','','base')}
+      ${layer(shoes?.file,'normal','','shoes')}
       ${a.outfitMode==='dress'
         ? layer(dress?.file,'normal','','dresses')
         : layer(skirt?.file,'normal','','skirts')+layer(top?.file,'normal','','tops')}
       ${layer(hair?.file,'normal','','hair')}
-      ${layer(shoes?.file,'normal','','shoes')}
       ${layer(catalog.eyesOverlay,'eyes',eye.color)}
     </span>`;
   }
@@ -170,7 +170,9 @@
     return `<section class="witch-editor-shell" aria-label="Редактор персонажа">
       <div class="witch-editor-stage">
         <div class="witch-editor-topline"><span>✦ Ведьмин домик</span><span>НОВЫЙ ОБЛИК <em>${String(idx+1).padStart(2,'0')} / 06</em></span></div>
-        <div class="witch-editor-doll-holder">${spriteHtml(draft,'full')}</div>
+        <div class="witch-editor-doll-holder">
+          ${spriteHtml(draft)}
+        </div>
         <div class="witch-editor-stage-footer"><span>✦ Твоя ведьмочка</span><span class="witch-editor-hint">Акварельные слои · 800 × 1600</span></div>
         <p class="witch-editor-asset-warning" role="status" hidden></p>
       </div>
