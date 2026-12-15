@@ -187,3 +187,32 @@
   .witch-editor-tabs{grid-template-columns:repeat(3,minmax(0,1fr));}
   .witch-editor-option-art{height:96px;}
 }
+
+/* === КРАСИВАЯ АВАТАРКА ВЕДЬМОЧКИ === */
+
+.profile-avatar {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  border-radius: 50%;
+  border: 2px solid #D8B37B;
+  background: radial-gradient(
+    circle at 50% 30%,
+    #FFF0D9 0%,
+    #E5C9A8 70%,
+    #B58E71 100%
+  );
+  box-shadow: 0 3px 12px rgba(25, 12, 8, 0.3);
+}
+
+.profile-avatar .witch-doll--portrait {
+  position: absolute;
+  display: block;
+  width: 255%;
+  height: auto;
+  aspect-ratio: 800 / 1600;
+  top: -49%;
+  left: 50%;
+  max-width: none;
+  transform: translateX(-50%);
+}
