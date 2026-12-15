@@ -1,5 +1,5 @@
 /* Ведьмин домик — акварельная кукла v2.
-   Используются готовые PNG/SVG в едином холсте 600 x 1400.
+   Используются готовые PNG/SVG в едином холсте 800 x 1600.
    Не изменяет код огорода, котла или других игровых систем. */
 (() => {
   'use strict';
@@ -45,6 +45,7 @@
   let catalog = structuredClone(DEFAULT);
   let catalogPromise;
   const missingAssets = new Set();
+  const invalidAssets = new Map();
   const safeName = value => typeof value === 'string' && /^[a-z0-9_/-]+\.(?:png|webp|svg)$/i.test(value) && !value.includes('..') ? value : '';
   const safeId = value => typeof value === 'string' && /^[a-z0-9_-]{1,48}$/i.test(value) ? value : '';
   const html = value => String(value ?? '').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -110,14 +111,14 @@
       'assets/character/'+baseName
     ])];
   }
-  function layer(file,kind='normal',color=''){
+  function layer(file,kind='normal',color='',role=''){
     if(!safeName(file))return '';
     if(kind==='eyes' && !color)return '';
     if(kind==='eyes'){
       return `<span class="witch-doll-layer witch-doll-eye-tint" data-eye-asset="${html(file)}" data-eye-color="${html(color)}" aria-hidden="true"></span>`;
     }
     const first=pathsFor(file)[0];
-    return `<span class="witch-doll-layer" data-asset-name="${html(file)}" aria-hidden="true"><img alt="" src="${html(first)}" draggable="false"></span>`;
+    return `<span class="witch-doll-layer" data-asset-name="${html(file)}" aria-hidden="true"><img alt="" src="${html(first)}" data-layer-role="${html(role)}" draggable="false"></span>`;
   }
   function spriteHtml(appearance, variant='full'){
     const a=appearance||{};
@@ -128,10 +129,12 @@
     const shoes=option('shoes',a.shoes)||options('shoes')[0];
     const eye=EYE_PALETTE.find(x=>x.id===a.eyeColor)||EYE_PALETTE[0];
     return `<span class="witch-doll witch-doll--${variant}" role="img" aria-label="Твоя ведьмочка">
-      ${layer(catalog.base)}
-      ${a.outfitMode==='dress' ? layer(dress?.file) : layer(top?.file)+layer(skirt?.file)}
-      ${layer(shoes?.file)}
-      ${layer(hair?.file)}
+      ${layer(catalog.base,'normal','','base')}
+      ${a.outfitMode==='dress'
+        ? layer(dress?.file,'normal','','dresses')
+        : layer(skirt?.file,'normal','','skirts')+layer(top?.file,'normal','','tops')}
+      ${layer(hair?.file,'normal','','hair')}
+      ${layer(shoes?.file,'normal','','shoes')}
       ${layer(catalog.eyesOverlay,'eyes',eye.color)}
     </span>`;
   }
@@ -168,7 +171,7 @@
       <div class="witch-editor-stage">
         <div class="witch-editor-topline"><span>✦ Ведьмин домик</span><span>НОВЫЙ ОБЛИК <em>${String(idx+1).padStart(2,'0')} / 06</em></span></div>
         <div class="witch-editor-doll-holder">${spriteHtml(draft,'full')}</div>
-        <div class="witch-editor-stage-footer"><span>✦ Твоя ведьмочка</span><span class="witch-editor-hint">Акварельные слои · 600 × 1400</span></div>
+        <div class="witch-editor-stage-footer"><span>✦ Твоя ведьмочка</span><span class="witch-editor-hint">Акварельные слои · 800 × 1600</span></div>
         <p class="witch-editor-asset-warning" role="status" hidden></p>
       </div>
       <div class="witch-editor-sidebar">
@@ -188,8 +191,45 @@
   function showErrors(root){
     const warning=root.querySelector('.witch-editor-asset-warning');
     if(!warning)return;
-    warning.hidden=!missingAssets.size;
-    warning.textContent=missingAssets.size ? 'Не удалось найти: '+[...missingAssets].join(', ')+'. Проверь папку assets/character/v2/ и имена файлов.' : '';
+    const errors=[
+      ...[...missingAssets].map(file=>'Файл не загрузился: '+file+' (проверь путь и регистр букв)'),
+      ...[...invalidAssets].map(([file,reason])=>file+': '+reason)
+    ];
+    warning.hidden=errors.length===0;
+    warning.textContent=errors.join(' • ');
+  }
+  // Check whether a variant PNG accidentally includes a whole doll or a white canvas.
+  // This is diagnostic only: real layers must still be prepared in Figma as isolated art.
+  function inspectLayer(img,file,role,root){
+    if(!role || role==='base' || !img.isConnected || !/\.png$/i.test(file))return;
+    try{
+      const c=document.createElement('canvas');c.width=48;c.height=96;
+      const ctx=c.getContext('2d',{willReadFrequently:true});
+      ctx.clearRect(0,0,48,96);ctx.drawImage(img,0,0,48,96);
+      const pixels=ctx.getImageData(0,0,48,96).data;
+      const alphaAt=(x,y)=>pixels[4*(y*48+x)+3];
+      // Nontransparent corners are a strong sign that the PNG has a background.
+      const corners=[[0,0],[47,0],[0,95],[47,95]];
+      if(corners.filter(([x,y])=>alphaAt(x,y)>180).length>=3){
+        invalidAssets.set(file,'фон непрозрачный; экспортируй PNG с прозрачностью');
+        img.classList.add('is-missing');showErrors(root);return;
+      }
+      const forbidden={hair:[.65,.97],tops:[.68,.97],skirts:[.04,.23],dresses:[.04,.22],shoes:[.05,.66]};
+      const zone=forbidden[role];if(!zone)return;
+      const y0=Math.floor(zone[0]*96),y1=Math.ceil(zone[1]*96);
+      let samples=0,opaque=0;
+      // Sample the center and both sides, without assuming where the garment sits.
+      for(let y=y0;y<y1;y++)for(let x=8;x<40;x++){
+        samples++; if(alphaAt(x,y)>100)opaque++;
+      }
+      if(opaque>samples*.018){
+        const subject={hair:'волосы',tops:'блузка',skirts:'юбка',dresses:'платье',shoes:'обувь'}[role];
+        invalidAssets.set(file,'похоже, на PNG есть тело или другие детали; нужен только слой «'+subject+'»');
+        // Hide the suspicious layer rather than letting it erase already-rendered clothes.
+        img.classList.add('is-missing');
+      }else{invalidAssets.delete(file);}
+      showErrors(root);
+    }catch(err){console.debug('Проверка прозрачности пропущена:',file,err.message);}
   }
   function retryImage(img,file,root,important=true){
     const paths=pathsFor(file);if(!paths.length)return;
@@ -201,7 +241,18 @@
       if(important){missingAssets.add(file);showErrors(root);}
     };
     img.addEventListener('error',next);
-    img.addEventListener('load',()=>{if(important){missingAssets.delete(file);showErrors(root);}});
+    img.addEventListener('load',()=>{
+      if(!img.isConnected)return;
+      if(important){missingAssets.delete(file);showErrors(root);}
+      if(important && img.closest('.witch-doll--full')){
+        inspectLayer(img,file,img.dataset.layerRole,root);
+      }
+    });
+    if(img.complete){
+      if(img.naturalWidth) {
+        if(important && img.closest('.witch-doll--full'))inspectLayer(img,file,img.dataset.layerRole,root);
+      }else if(img.src){next();}
+    }
   }
   function loadEyeMask(spot,root){
     const file=spot.dataset.eyeAsset;
@@ -224,6 +275,7 @@
   }
   function hydrate(root=document){
     missingAssets.clear();
+    invalidAssets.clear();
     root.querySelectorAll('.witch-doll-layer[data-asset-name] img, .witch-editor-option-art img[data-asset-name]').forEach(img=>{
       const file=img.closest('[data-asset-name]')?.dataset.assetName||img.dataset.assetName;
       retryImage(img,file,root,!img.closest('.witch-editor-option-art'));
@@ -231,6 +283,6 @@
     root.querySelectorAll('.witch-doll-eye-tint').forEach(el=>loadEyeMask(el,root));
   }
   window.WitchEditor=Object.freeze({
-    CATEGORIES,EYE_PALETTE,loadCatalog,options,option,appearanceFrom,spriteHtml,editorHtml,hydrate,missingAssets
+    CATEGORIES,EYE_PALETTE,loadCatalog,options,option,appearanceFrom,spriteHtml,editorHtml,hydrate,missingAssets,invalidAssets
   });
 })();
