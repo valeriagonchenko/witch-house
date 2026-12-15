@@ -75,7 +75,7 @@ if(!['home','garden','kitchen','shop','journal','companion','mailbox','profile']
 let menuOpen=false;let toastTimer=null;
 // Editor draft is separate from the saved witch: Cancel never changes the game.
 let editorDraft=null;
-let editorCategory='skin';
+let editorCategory='hair';
 function ensureEditorDraft(){
   if(!editorDraft)editorDraft=WitchEditor.appearanceFrom(state.character);
   return editorDraft;
@@ -138,7 +138,7 @@ function render(){
     <main class="scene-area">
       ${state.nav!=='home'&&state.nav!=='profile'?`<button class="back-home" data-action="nav" data-id="home">← Дом</button>`:''}
       <div class="scene-content">${current}</div>
-      <small class="version-label">Версия 0.3.3</small>
+      <small class="version-label">Версия 0.4.0</small>
     </main>
     <aside class="drawer" aria-label="Игровое меню" aria-hidden="${!menuOpen}">
       <section class="profile-block">
@@ -277,34 +277,24 @@ function action(name,id,element){
   case 'start':{
     const name=String(state.character.name).trim();state.character.name=name.slice(0,24)||'Луна';state.created=true;addLog(`${state.character.name} переступила порог нового дома. Рядом её верный спутник.`);break;
   }
-  case 'nav':{if(['home','garden','kitchen','shop','journal','companion','mailbox','profile'].includes(id)){state.nav=id;menuOpen=false;if(id==='profile'){editorDraft=WitchEditor.appearanceFrom(state.character);editorCategory='skin';}}break;}
+  case 'nav':{if(['home','garden','kitchen','shop','journal','companion','mailbox','profile'].includes(id)){state.nav=id;menuOpen=false;if(id==='profile'){editorDraft=WitchEditor.appearanceFrom(state.character);editorCategory='hair';}}break;}
   case 'toggle-menu':{menuOpen=!menuOpen;render();return;}
-  case 'profile':{editorDraft=WitchEditor.appearanceFrom(state.character);editorCategory='skin';state.nav='profile';menuOpen=false;break;}
+  case 'profile':{editorDraft=WitchEditor.appearanceFrom(state.character);editorCategory='hair';state.nav='profile';menuOpen=false;break;}
   case 'editor-tab':{
     if(WitchEditor.CATEGORIES.some(x=>x.id===id)) editorCategory=id;
-    break;
-  }
-  case 'editor-skin':{
-    if(WitchEditor.PALETTE.some(x=>x.id===id))ensureEditorDraft().skin=id;
     break;
   }
   case 'editor-eye-color':{
     if(WitchEditor.EYE_PALETTE.some(x=>x.id===id))ensureEditorDraft().eyeColor=id;
     break;
   }
-  case 'editor-lash-color':{
-    if(WitchEditor.LASH_PALETTE.some(x=>x.id===id))ensureEditorDraft().lashColor=id;
-    break;
-  }
-  case 'editor-blush-color':{
-    if(WitchEditor.BLUSH_PALETTE.some(x=>x.id===id))ensureEditorDraft().blushColor=id;
-    break;
-  }
   case 'editor-option':{
     const category=element.dataset.category;
-    if(!['eyes','eyebrows','hair','expressions','clothing'].includes(category))return;
-    if(id && !WitchEditor.option(category,id))return;
-    ensureEditorDraft()[category]=id||'';
+    if(!['hair','tops','skirts','dresses','shoes'].includes(category))return;
+    if(!WitchEditor.option(category,id))return;
+    ensureEditorDraft()[category]=id;
+    if(category==='dresses')ensureEditorDraft().outfitMode='dress';
+    if(category==='tops'||category==='skirts')ensureEditorDraft().outfitMode='separates';
     break;
   }
   case 'editor-save':{
@@ -313,10 +303,15 @@ function action(name,id,element){
     state.character.name=name;
     state.character.skin=draft.skin;
     state.character.appearance={
-      skin:draft.skin,eyeColor:draft.eyeColor||'amethyst',
-      lashColor:draft.lashColor||'original',blushColor:draft.blushColor||'original',
-      eyes:draft.eyes||'',eyebrows:draft.eyebrows||'',hair:draft.hair||'',
-      expressions:draft.expressions||'',clothing:draft.clothing||''
+      ...(state.character.appearance||{}),
+      editorVersion:2,
+      hair:draft.hair,
+      eyeColor:draft.eyeColor,
+      tops:draft.tops,
+      skirts:draft.skirts,
+      dresses:draft.dresses,
+      shoes:draft.shoes,
+      outfitMode:draft.outfitMode
     };
     editorDraft=null;
     state.nav='home';menuOpen=false;
@@ -462,7 +457,7 @@ $app.addEventListener('change',async e=>{
     // Basic integrity checks against malformed or edited saves.
     if(!Number.isFinite(data.day)||data.day<1||!Number.isFinite(data.coins)||data.coins<0||typeof data.created!=='boolean')throw new Error('Некорректные данные сохранения.');
     if(!confirm(`Загрузить сохранение ведьмочки «${String(data.character.name).slice(0,24)}»? Текущий прогресс будет заменён.`))return;
-    state=data;state.character.name=String(data.character.name).slice(0,24);state.created=true;state.level=Number.isFinite(data.level)?Math.max(1,data.level):1;state.nav=['home','garden','kitchen','shop','journal','companion','mailbox','profile'].includes(data.nav)?data.nav:'home';menuOpen=false;editorDraft=null;editorCategory='skin';
+    state=data;state.character.name=String(data.character.name).slice(0,24);state.created=true;state.level=Number.isFinite(data.level)?Math.max(1,data.level):1;state.nav=['home','garden','kitchen','shop','journal','companion','mailbox','profile'].includes(data.nav)?data.nav:'home';menuOpen=false;editorDraft=null;editorCategory='hair';
     state.selectedPlot=Number.isInteger(data.selectedPlot)&&data.selectedPlot>=0&&data.selectedPlot<6?data.selectedPlot:0;
     state.selectedSeed=CROPS[data.selectedSeed]?data.selectedSeed:'tomato';
     save();render();notice('Сохранение загружено!');
