@@ -1,43 +1,25 @@
 {
   "version": 2,
-  "eyes": [
-    {
-      "id": "half_closed",
-      "name": "Полуприкрытые",
-      "left": "assets/character/base/eye_half-closed_left.svg",
-      "right": "assets/character/base/eye_half-closed_right.svg"
-    }
-  ],
-  "eyebrows": [
-    {
-      "id": "basic",
-      "name": "Спокойные",
-      "file": "assets/character/base/eyebrows-basic.svg"
-    },
-    {
-      "id": "amazement",
-      "name": "Удивлённые",
-      "file": "assets/character/base/eyebrows-amazement.svg"
-    },
-    {
-      "id": "angry",
-      "name": "Сердитые",
-      "file": "assets/character/base/eyebrows-angry.svg"
-    }
-  ],
+  "base": "base.png",
+  "eyesOverlay": "eyes.svg",
   "hair": [
-    {
-      "id": "sailor",
-      "name": "Морячка",
-      "front": "assets/character/base/sailor-hair.svg"
-    }
+    {"id":"hairstyle-1", "name":"Золотые локоны", "file":"hairstyle-1.png"},
+    {"id":"hairstyle-2", "name":"Рыжая коса", "file":"hairstyle-2.png"},
+    {"id":"hairstyle-3", "name":"Чёрные прямые", "file":"hairstyle-3.png"},
+    {"id":"hairstyle-4", "name":"Розовые пучки", "file":"hairstyle-4.png"}
   ],
-  "expressions": [
-    {
-      "id": "snarl",
-      "name": "Дерзкая ухмылка",
-      "file": "assets/character/base/mouth_snarl.svg"
-    }
+  "tops": [
+    {"id":"blouse-1", "name":"Садовая блузка", "file":"blouse-1.png"}
   ],
-  "clothing": []
+  "skirts": [
+    {"id":"skirt-1", "name":"Садовая юбка", "file":"skirt-1.png"}
+  ],
+  "dresses": [
+    {"id":"dress-1", "name":"Романтичное платье", "file":"dress-1.png"}
+  ],
+  "shoes": [
+    {"id":"shoes-1", "name":"Милые туфли", "file":"shoes-1.png"},
+    {"id":"shoes-2", "name":"Садовые ботинки", "file":"shoes-2.png"},
+    {"id":"shoes-3", "name":"Волшебная обувь", "file":"shoes-3.png"}
+  ]
 }
